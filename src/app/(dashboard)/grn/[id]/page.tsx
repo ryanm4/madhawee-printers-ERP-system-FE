@@ -12,6 +12,7 @@ import { GRN, GRNItem } from "@/modules/grn/types";
 import { usePermissions } from "@/hooks/use-permissions";
 import { inventoryApi } from "@/modules/inventory/api";
 import { GET_ALL_INVENTORY } from "@/modules/inventory/types";
+import { findInventoryItem } from "@/modules/inventory/utils";
 import {
   Detail,
   DetailGrid,
@@ -32,17 +33,6 @@ interface ReceivedItem {
   amount: number;
 }
 
-/** Match a received line to its stock item; GRNs store the item by its display name */
-const findInventoryItem = (inventory: GET_ALL_INVENTORY[], name: string) =>
-  inventory.find(
-    (inv) =>
-      inv.item_name === name ||
-      `${inv.item_sub_category} ${inv.item_name}` === name ||
-      `${inv.item_sub_category} ${inv.item_name} (${inv.size || ""})` === name ||
-      `${inv.item_sub_category} ${inv.item_name} ${inv.size || ""}`.trim() === name ||
-      `${inv.item_name} ${inv.size || ""}`.trim() === name ||
-      `${inv.item_name} (${inv.size || ""})` === name
-  );
 
 function ViewGRN() {
   const router = useRouter();
@@ -67,7 +57,7 @@ function ViewGRN() {
         setGrn(data);
         setItems(
           (data.items ?? []).map((item: GRNItem, index) => {
-            const inv = findInventoryItem(inventory, item.item_name);
+            const inv = findInventoryItem(inventory, item);
             const name = inv
               ? inv.size
                 ? `${inv.item_sub_category} ${inv.item_name} (${inv.size})`

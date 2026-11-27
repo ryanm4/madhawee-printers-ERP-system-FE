@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useRouter, useParams } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { findInventoryItem } from "@/modules/inventory/utils";
 import {
   Form,
   FormControl,
@@ -168,17 +169,10 @@ function EditGRN() {
           supplier_invoice_no: data.supplier_invoice_no || "",
           remarks: data.remarks || "",
           items: data.items.map((item: GRNItem) => {
-            const invItem = inventory.find(
-              (inv) =>
-                inv.item_name === item.item_name ||
-                `${inv.item_sub_category} ${inv.item_name}` === item.item_name ||
-                `${inv.item_sub_category} ${inv.item_name} (${inv.size || ""})` === item.item_name ||
-                `${inv.item_sub_category} ${inv.item_name} ${inv.size || ""}`.trim() === item.item_name ||
-                `${inv.item_name} ${inv.size || ""}`.trim() === item.item_name ||
-                `${inv.item_name} (${inv.size || ""})` === item.item_name
-            );
+            // By item_id first: an unmatched name would otherwise be saved back as item_id NaN
+            const invItem = findInventoryItem(inventory, item);
             return {
-              item_name: invItem?.item_id.toString() || item.item_name,
+              item_name: invItem?.item_id.toString() || (item.item_id ? String(item.item_id) : item.item_name),
               quantity: Number(item.quantity),
               rate: Number(item.rate),
               amount: Number(item.amount),

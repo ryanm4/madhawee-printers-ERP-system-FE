@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { parseLocalDate } from "@/hooks/sql-date-time";
 import { GRN } from "@/modules/grn/types";
 import { GET_ALL_INVENTORY } from "@/modules/inventory/types";
+import { findInventoryItem } from "@/modules/inventory/utils";
 
 export function handleGRNPrint(data: GRN, inventoryData?: GET_ALL_INVENTORY[]) {
   const printContent = buildGRNPrintHTML(data, inventoryData);
@@ -113,15 +114,7 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
             ${(data.items || []).map((item, idx) => {
       const itemRs = Math.floor(Number(item.amount || 0));
       const itemCts = Math.round((Number(item.amount || 0) - itemRs) * 100);
-      const invItem = inventoryData?.find(
-        (inv) =>
-          inv.item_name === item.item_name ||
-          `${inv.item_sub_category} ${inv.item_name}` === item.item_name ||
-          `${inv.item_sub_category} ${inv.item_name} (${inv.size || ""})` === item.item_name ||
-          `${inv.item_sub_category} ${inv.item_name} ${inv.size || ""}`.trim() === item.item_name ||
-          `${inv.item_name} ${inv.size || ""}`.trim() === item.item_name ||
-          `${inv.item_name} (${inv.size || ""})` === item.item_name
-      );
+      const invItem = inventoryData ? findInventoryItem(inventoryData, item) : undefined;
       const size = invItem?.size || "";
       const unit = invItem?.unit_of_measure || "Nos.";
       let baseName = item.item_name || "";

@@ -39,6 +39,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { Combobox } from "@/components/shared/combobox";
 import { ALL_TICKETS } from "@/modules/job-tickets/types";
 import { GET_ALL_INVENTORY } from "@/modules/inventory/types";
+import { findInventoryItem } from "@/modules/inventory/utils";
 import { useCallback } from "react";
 
 type IssueNoteFormValues = z.infer<typeof issueNoteSchema>;
@@ -97,19 +98,7 @@ function EditIssueNote() {
           remarks: data.remarks || "",
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           items: data.items.map((item: any) => {
-            // Find the item_id by matching the item_id first, then fallback to item_name with inventory
-            const invItem = inventory.find(
-              (i: GET_ALL_INVENTORY) => i.item_id === item.item_id
-            );
-            const matchedItem = invItem || inventory.find(
-              (i: GET_ALL_INVENTORY) =>
-                i.item_name === item.item_name ||
-                `${i.item_sub_category} ${i.item_name}` === item.item_name ||
-                `${i.item_sub_category} ${i.item_name} ${
-                  i.size || ""
-                }`.trim() === item.item_name ||
-                `${i.item_name} ${i.size || ""}`.trim() === item.item_name
-            );
+            const matchedItem = findInventoryItem(inventory, item);
 
             return {
               item_id: matchedItem ? matchedItem.item_id : (item.item_id || 0),
@@ -223,7 +212,7 @@ function EditIssueNote() {
               let itemId = ink.item_id;
               
               if (!itemId) {
-                const matchedItem = inventoryItems.find((item) => item.item_name === itemLabel);
+                const matchedItem = findInventoryItem(inventoryItems, { item_name: itemLabel });
                 if (matchedItem) {
                   itemId = matchedItem.item_id;
                 }
@@ -243,6 +232,8 @@ function EditIssueNote() {
                     quantity: Number(ink.quantity || 0),
                   });
                 }
+              } else {
+                toast.warning(`Ink "${itemLabel}" is not in inventory, so it can't be issued`);
               }
             }
           });

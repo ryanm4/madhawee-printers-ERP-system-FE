@@ -13,6 +13,7 @@ import { inventoryApi } from "@/modules/inventory/api";
 import { GET_ALL_INVENTORY } from "@/modules/inventory/types";
 import { toast } from "sonner";
 import { usePermissions } from "@/hooks/use-permissions";
+import { findInventoryItem } from "@/modules/inventory/utils";
 import {
   Detail,
   DetailGrid,
@@ -30,16 +31,6 @@ interface IssuedItem {
   unit?: string;
 }
 
-/** Find the stock item an issued line refers to, by id first and then by name */
-const findInventoryItem = (inventory: GET_ALL_INVENTORY[], item: Record<string, unknown>) =>
-  inventory.find((i) => i.item_id === item.item_id) ||
-  inventory.find(
-    (i) =>
-      i.item_name === item.item_name ||
-      `${i.item_sub_category} ${i.item_name}` === item.item_name ||
-      `${i.item_sub_category} ${i.item_name} ${i.size || ""}`.trim() === item.item_name ||
-      `${i.item_name} ${i.size || ""}`.trim() === item.item_name
-  );
 
 function ViewIssueNote() {
   const router = useRouter();

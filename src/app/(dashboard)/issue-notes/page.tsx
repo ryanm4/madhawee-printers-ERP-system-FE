@@ -21,6 +21,7 @@ import { generateIssueNotePdf } from "@/modules/issue-notes/pdf-utils";
 import { jobTicketsApi } from "@/modules/job-tickets/api";
 import { ALL_TICKETS } from "@/modules/job-tickets/types";
 import { inventoryApi } from "@/modules/inventory/api";
+import { findInventoryItem } from "@/modules/inventory/utils";
 
 import { usePermissions } from "@/hooks/use-permissions";
 
@@ -117,11 +118,7 @@ function IssueNotesManagement() {
 
             // Enrich items with unit_of_measure and size from inventory
             const enrichedItems = fullMaterial.items.map((it: any) => {
-              const invItem = inventory.find(
-                (inv) => inv.item_name === it.item_name ||
-                         `${inv.item_name} (${inv.size})` === it.item_name ||
-                         inv.item_name === (it.item_name as string)?.split(' (')[0]
-              );
+              const invItem = findInventoryItem(inventory, it);
               return {
                 ...it,
                 item_name: it.item_name,

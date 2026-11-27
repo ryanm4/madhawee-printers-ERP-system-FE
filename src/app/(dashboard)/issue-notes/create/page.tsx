@@ -39,6 +39,7 @@ import { FullPageLoader } from "@/components/shared/loader";
 import { JobTicketStatus } from "@/config/enum";
 import { ALL_TICKETS } from "@/modules/job-tickets/types";
 import { GET_ALL_INVENTORY } from "@/modules/inventory/types";
+import { findInventoryItem } from "@/modules/inventory/utils";
 
 type IssueNoteFormValues = z.infer<typeof issueNoteSchema>;
 
@@ -146,7 +147,7 @@ function CreateIssueNote() {
               let itemId = ink.item_id;
               
               if (!itemId) {
-                const matchedItem = rawInventory.find((item) => item.item_name === itemLabel);
+                const matchedItem = findInventoryItem(rawInventory, { item_name: itemLabel });
                 if (matchedItem) {
                   itemId = matchedItem.item_id;
                 }
@@ -166,6 +167,8 @@ function CreateIssueNote() {
                     quantity: Number(ink.quantity || 0),
                   });
                 }
+              } else {
+                toast.warning(`Ink "${itemLabel}" is not in inventory, so it can't be issued`);
               }
             }
           });

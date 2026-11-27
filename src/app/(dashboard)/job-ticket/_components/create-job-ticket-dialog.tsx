@@ -984,7 +984,7 @@ export function CreateJobTicketDialog({
                                   if (val) {
                                     const selectedPaper = inventoryList.find(
                                       (item) =>
-                                        `${item.item_sub_category} ${item.item_name}` ===
+                                        `${item.item_sub_category || ""} ${item.item_name}`.trim() ===
                                         val,
                                     );
                                     if (selectedPaper) {
