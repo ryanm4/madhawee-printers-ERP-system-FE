@@ -169,7 +169,12 @@ export const generateIssueNotePdf = async (issueNote: IssueNote) => {
   const finalY =
     (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
       .finalY + 30; // some gap from table
-  const footerY = Math.max(finalY, 160); // Keep it around bottom, but adapt if table is long
+  let footerY = Math.max(finalY, 160); // Keep it around bottom, but adapt if table is long
+  // Footer + legal notice need ~20mm; if a long table leaves no room, put them on a new page
+  if (footerY + 20 > doc.internal.pageSize.getHeight()) {
+    doc.addPage();
+    footerY = 30;
+  }
 
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");

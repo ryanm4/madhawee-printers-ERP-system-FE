@@ -394,23 +394,29 @@ export const generateQuotationPDF = async (
 
     // data.customer might be ID or name depending on usage. Assuming Name based on previous code.
     const customerName = data.company_name || "";
-    currentPage.drawText(toPrintableText(`TO : ${customerName}`, helveticaBold), {
-      x: rightColX,
-      y: rightY,
-      size: labelSize,
-      font: helveticaBold,
+    // Wrapped to the same 215pt column as the address so long names don't run off the page
+    wrapText(`TO : ${customerName}`, 215, helveticaBold, labelSize).forEach((line, i) => {
+      if (i > 0) rightY -= infoLineHeight;
+      currentPage.drawText(line.trim(), {
+        x: rightColX,
+        y: rightY,
+        size: labelSize,
+        font: helveticaBold,
+      });
     });
     rightY -= leftSpacing;
 
     // Customer Detail
     if (data.contact_person) {
-      currentPage.drawText(toPrintableText(data.contact_person, helvetica), {
-        x: rightColX,
-        y: rightY,
-        size: labelSize,
-        font: helvetica,
+      wrapText(data.contact_person, 215, helvetica, labelSize).forEach((line) => {
+        currentPage.drawText(line.trim(), {
+          x: rightColX,
+          y: rightY,
+          size: labelSize,
+          font: helvetica,
+        });
+        rightY -= infoLineHeight;
       });
-      rightY -= infoLineHeight;
     }
 
     if (data.customer_address) {

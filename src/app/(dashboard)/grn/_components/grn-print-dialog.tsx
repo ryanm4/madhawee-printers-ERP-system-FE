@@ -50,7 +50,7 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
         <table class="header-table">
           <tr>
             <td class="company-info">
-              <img src="/images/madhawee_logo.svg" onload="if('${copyType}' === 'Client Copy') { window.print(); window.close(); }" onerror="if('${copyType}' === 'Client Copy') { window.print(); window.close(); }" class="company-logo" style="height: 60px; margin-bottom: 5px;" />
+              <img src="/images/madhawee_logo.svg" onload="if('${copyType}' === 'Client Copy') { window.print(); window.close(); }" onerror="if('${copyType}' === 'Client Copy') { window.print(); window.close(); }" class="company-logo" style="height: 44px; margin-bottom: 2px;" />
               <div class="address-details">
                 <b>Office & Factory :</b><br/>
                 No. 624, Kandy Rd, Bulugaha Junction, Kelaniya. Tel : 2905229<br/>
@@ -219,7 +219,7 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
     @media print {
       @page { size: A4 portrait; margin: 10mm; }
       body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .page-divider { display: block !important; border-top: 1px dashed #999; margin: 5mm 0; }
+      .page-divider { display: block !important; border-top: 1px dashed #999; margin: 3mm 0; }
     }
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -236,7 +236,10 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
     .print-container {
       width: 100%;
       position: relative;
-      height: 125mm; /* Reduced to fit two perfectly within A4 */
+      /* Two copies fit one A4; a copy that grows past this moves to the next page whole instead of overlapping */
+      min-height: 125mm;
+      break-inside: avoid;
+      page-break-inside: avoid;
       display: flex;
       flex-direction: column;
     }
@@ -280,7 +283,7 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       border-bottom: 1px solid #000;
       padding-bottom: 5px;
     }
@@ -308,8 +311,8 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
     .metadata-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px 30px;
-      margin-bottom: 10px;
+      gap: 5px 30px;
+      margin-bottom: 6px;
     }
     .meta-item {
       display: flex;
@@ -335,7 +338,7 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
     }
     .items-table th, .items-table td {
       border: 1px solid #000;
-      padding: 4px 6px;
+      padding: 2px 6px;
       text-align: center;
     }
     .items-table th {
@@ -355,7 +358,7 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
     }
     
     .acknowledgement {
-        margin: 5px 0 10px 0;
+        margin: 3px 0 4px 0;
         font-style: italic;
         font-weight: 500;
         font-size: 10px;
@@ -365,13 +368,13 @@ function buildGRNPrintHTML(data: GRN, inventoryData?: GET_ALL_INVENTORY[]): stri
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 20px;
-      margin-top: 10px;
+      margin-top: 4px;
       margin-bottom: 5px;
     }
     .sig-box {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
     }
     .sig-line {
       display: flex;
