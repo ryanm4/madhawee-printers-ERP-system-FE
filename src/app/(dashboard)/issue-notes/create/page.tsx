@@ -216,12 +216,20 @@ function CreateIssueNote() {
     label: i.item_name || `Item ${i.item_id}`,
     quantity: Number(i.quantity),
   }));
-  const itemChoices = [...mrnMaterials, ...jobMaterials.filter((m) => !mrnMaterials.some((x) => x.value === m.value))];
+  const linked = [...mrnMaterials, ...jobMaterials.filter((m) => !mrnMaterials.some((x) => x.value === m.value))];
+  // With no job or MRN to narrow it down, any stock item can be issued
+  const itemChoices = linked.length
+    ? linked
+    : rawInventory.map((inv) => ({
+        value: inv.item_id,
+        label: [inv.item_sub_category, inv.item_name, inv.size].filter(Boolean).join(" "),
+        quantity: 0,
+      }));
 
   const handleItemChange = (index: number, itemValue: number) => {
     const selectedMaterial = itemChoices.find((m) => m.value === itemValue);
 
-    if (selectedMaterial) {
+    if (selectedMaterial?.quantity) {
       form.setValue(`items.${index}.quantity`, selectedMaterial.quantity);
     }
   };
@@ -253,7 +261,7 @@ function CreateIssueNote() {
       const payload = {
         ...values,
         date: format(values.date, "yyyy-MM-dd HH:mm:ss"),
-        job_id: values.job_id || undefined, // left out (saved as NULL) when issuing from an MRN only
+        job_id: values.job_id || undefined, // left out (saved as NULL) when there is no related job
         mrn_id: values.mrn_id || undefined,
         created_by: user?.name || "User",
         items: values.items,
@@ -419,7 +427,7 @@ function CreateIssueNote() {
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel>
-                        Related Job {!selectedMrn && <span className="text-red-500">*</span>}
+                        Related Job
                       </FormLabel>
                       <Combobox
                         items={jobs}
