@@ -54,6 +54,7 @@ const ROUTE_PATTERNS = {
   grn: /^\/grn(\/.*)?$/,
   inventory: /^\/inventory(\/.*)?$/,
   issueNotes: /^\/issue-notes(\/.*)?$/,
+  materialRequisition: /^\/material-requisition(\/.*)?$/,
   suppliers: /^\/suppliers(\/.*)?$/,
   reports: /^\/reports(\/.*)?$/,
   users: /^\/users(\/.*)?$/,
@@ -72,6 +73,7 @@ const ROLE_PERMISSIONS: Record<USER_ROLES, RegExp[]> = {
     ROUTE_PATTERNS.grn,
     ROUTE_PATTERNS.inventory,
     ROUTE_PATTERNS.issueNotes,
+    ROUTE_PATTERNS.materialRequisition,
     ROUTE_PATTERNS.suppliers,
     ROUTE_PATTERNS.reports,
     ROUTE_PATTERNS.users,
@@ -87,6 +89,7 @@ const ROLE_PERMISSIONS: Record<USER_ROLES, RegExp[]> = {
     ROUTE_PATTERNS.grn,
     ROUTE_PATTERNS.inventory,
     ROUTE_PATTERNS.issueNotes,
+    ROUTE_PATTERNS.materialRequisition,
     ROUTE_PATTERNS.suppliers,
     ROUTE_PATTERNS.reports,
     ROUTE_PATTERNS.users,
@@ -118,6 +121,7 @@ const ROLE_PERMISSIONS: Record<USER_ROLES, RegExp[]> = {
   ],
   [USER_ROLES.PROCUREMENT_MANAGER]: [
     ROUTE_PATTERNS.suppliers,
+    ROUTE_PATTERNS.materialRequisition,
     ROUTE_PATTERNS.purchaseOrders,
     ROUTE_PATTERNS.grn,
     ROUTE_PATTERNS.inventory,
@@ -176,6 +180,8 @@ export interface ClientPermissions {
   canModifyGRN: boolean;
   canCreateIssueNote: boolean;
   canModifyIssueNote: boolean;
+  /** Create, edit and delete Material Requisition Notes */
+  canManageMRN: boolean;
 }
 
 export function getClientPermissions(): ClientPermissions {
@@ -209,6 +215,7 @@ export function getClientPermissions(): ClientPermissions {
     canModifyGRN: false,
     canCreateIssueNote: false,
     canModifyIssueNote: false,
+    canManageMRN: false,
   };
 
   switch (normalized) {
@@ -236,6 +243,7 @@ export function getClientPermissions(): ClientPermissions {
       permissions.canModifyGRN = true;
       permissions.canCreateIssueNote = true;
       permissions.canModifyIssueNote = true;
+      permissions.canManageMRN = true;
       break;
     case USER_ROLES.DIRECTOR_GM:
       permissions.canModify = false; // No edit — only Super Admin can edit
@@ -243,6 +251,7 @@ export function getClientPermissions(): ClientPermissions {
       permissions.canExportList = true;
       permissions.canApprove = true;
       permissions.canViewAll = true;
+      permissions.canManageMRN = true;
       break;
     case USER_ROLES.MARKETING_EXECUTIVE_MANAGER:
       permissions.canModify = false;
@@ -297,6 +306,7 @@ export function getClientPermissions(): ClientPermissions {
       permissions.canModifyGRN = false;
       permissions.canCreatePO = true;
       permissions.canModifyPO = false;
+      permissions.canManageMRN = true;
       break;
     case USER_ROLES.STORE_KEEPER:
       permissions.canModify = false;

@@ -4,7 +4,7 @@ import { getErrorMessage } from "@/lib/error-utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { issueNoteSchema } from "@/modules/issue-notes/validation";
+import { createIssueNoteSchema } from "@/modules/issue-notes/validation";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
@@ -40,8 +40,9 @@ import { JobTicketStatus } from "@/config/enum";
 import { ALL_TICKETS } from "@/modules/job-tickets/types";
 import { GET_ALL_INVENTORY } from "@/modules/inventory/types";
 import { findInventoryItem } from "@/modules/inventory/utils";
+import { MRN, mrnApi } from "@/modules/mrn/api";
 
-type IssueNoteFormValues = z.infer<typeof issueNoteSchema>;
+type IssueNoteFormValues = z.infer<typeof createIssueNoteSchema>;
 
 function CreateIssueNote() {
   const router = useRouter();
@@ -57,6 +58,9 @@ function CreateIssueNote() {
   >([]);
 
   const [isFetchingJob, setIsFetchingJob] = useState(false);
+  // MRNs waiting to be issued; picking one fills the items list
+  const [pendingMrns, setPendingMrns] = useState<MRN[]>([]);
+  const [selectedMrn, setSelectedMrn] = useState<MRN | null>(null);
 
   useEffect(() => {
     const userData = getUser();
@@ -96,6 +100,10 @@ function CreateIssueNote() {
 
     fetchJobs();
     fetchInventory();
+    mrnApi
+      .getAll("PENDING")
+      .then((res) => setPendingMrns(res.data))
+      .catch((error) => console.error("Failed to fetch MRNs", error));
   }, []);
 
   const fetchJobById = async (jobId: number) => {
@@ -194,8 +202,24 @@ function CreateIssueNote() {
     }
   };
 
+  const handleMrnChange = (mrnId: string) => {
+    const mrn = pendingMrns.find((m) => m.id.toString() === mrnId) ?? null;
+    setSelectedMrn(mrn);
+    if (mrn) {
+      replace(mrn.items.map((i) => ({ item_id: i.item_id, quantity: Number(i.quantity) })));
+    }
+  };
+
+  // The MRN's items first, then the job's materials that aren't already listed
+  const mrnMaterials = (selectedMrn?.items ?? []).map((i) => ({
+    value: i.item_id,
+    label: i.item_name || `Item ${i.item_id}`,
+    quantity: Number(i.quantity),
+  }));
+  const itemChoices = [...mrnMaterials, ...jobMaterials.filter((m) => !mrnMaterials.some((x) => x.value === m.value))];
+
   const handleItemChange = (index: number, itemValue: number) => {
-    const selectedMaterial = jobMaterials.find((m) => m.value === itemValue);
+    const selectedMaterial = itemChoices.find((m) => m.value === itemValue);
 
     if (selectedMaterial) {
       form.setValue(`items.${index}.quantity`, selectedMaterial.quantity);
@@ -207,16 +231,17 @@ function CreateIssueNote() {
     collector_name: "",
     remarks: "",
     job_id: 0,
+    mrn_id: 0,
     items: [{ item_id: 0, quantity: 0 }],
   };
 
   const form = useForm<IssueNoteFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(issueNoteSchema) as any,
+    resolver: zodResolver(createIssueNoteSchema) as any,
     defaultValues: defaultValues as any,
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: "items",
   });
@@ -228,6 +253,8 @@ function CreateIssueNote() {
       const payload = {
         ...values,
         date: format(values.date, "yyyy-MM-dd HH:mm:ss"),
+        job_id: values.job_id || undefined, // left out (saved as NULL) when issuing from an MRN only
+        mrn_id: values.mrn_id || undefined,
         created_by: user?.name || "User",
         items: values.items,
       };
@@ -364,11 +391,35 @@ function CreateIssueNote() {
 
                 <FormField
                   control={form.control}
+                  name="mrn_id"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Material Requisition (MRN)</FormLabel>
+                      <Combobox
+                        items={pendingMrns.map((m) => ({
+                          value: m.id.toString(),
+                          label: `${m.mrn_no} (${m.items.length} item${m.items.length === 1 ? "" : "s"})`,
+                        }))}
+                        value={field.value ? field.value.toString() : ""}
+                        onValueChange={(val) => {
+                          field.onChange(val ? Number(val) : 0);
+                          handleMrnChange(val);
+                        }}
+                        placeholder={pendingMrns.length ? "Select MRN" : "No MRNs waiting"}
+                        searchPlaceholder="Search MRN..."
+                      />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="job_id"
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel>
-                        Related Job <span className="text-red-500">*</span>
+                        Related Job {!selectedMrn && <span className="text-red-500">*</span>}
                       </FormLabel>
                       <Combobox
                         items={jobs}
@@ -436,7 +487,7 @@ function CreateIssueNote() {
                           <FormItem className="flex flex-col">
                             <FormLabel>Item Name</FormLabel>
                             <Combobox
-                              items={jobMaterials.map((m) => ({
+                              items={itemChoices.map((m) => ({
                                 value: m.value.toString(),
                                 label: m.label,
                               }))}

@@ -35,6 +35,7 @@ import {
   PackagePlus,
   PackageOpen,
   Store,
+  ClipboardList,
 } from "lucide-react";
 import Image from "next/image";
 import company_logo from "@/assets/Images/company_logo.jpeg";
@@ -105,6 +106,11 @@ const data = {
           title: "Receive Goods",
           url: "/grn",
           icon: PackagePlus
+        },
+        {
+          title: "Material Requisition",
+          url: "/material-requisition",
+          icon: ClipboardList
         },
         {
           title: "Issue Material",
