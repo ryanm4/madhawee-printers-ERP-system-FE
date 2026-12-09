@@ -31,11 +31,13 @@ import { cn } from "@/lib/utils";
 import { userApi } from "@/modules/users/api";
 import { GET_ALL_USER } from "@/modules/users/types";
 import { FullPageLoader } from "@/components/shared/loader";
+import { useRoles } from "@/modules/roles/api";
 
 type UserFormValues = z.infer<typeof editUserSchema>;
 
 function EditUser() {
   const router = useRouter();
+  const roles = useRoles();
   const [isLoading, setIsLoading] = useState(false);
   const [editingUser, setEditingUser] = useState<GET_ALL_USER | null>(null);
 
@@ -159,16 +161,9 @@ function EditUser() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
-                      <SelectItem value="DIRECTOR_GM">Director/GM</SelectItem>
-                      <SelectItem value="MARKETING_EXECUTIVE_MANAGER">Marketing Executive/Manager</SelectItem>
-                      <SelectItem value="ADMIN_OFFICER">Admin Officer</SelectItem>
-                      <SelectItem value="PRODUCTION_MANAGER">Production Manager</SelectItem>
-                      <SelectItem value="PRODUCTION_EXECUTIVE">Production Executive</SelectItem>
-                      <SelectItem value="PROCUREMENT_MANAGER">Procurement Manager</SelectItem>
-                      <SelectItem value="STORE_KEEPER">Store Keeper</SelectItem>
-                      <SelectItem value="DISPATCH_DELIVERY_OFFICER">Dispatch/Delivery Officer</SelectItem>
-                      <SelectItem value="FINANCE_MANAGER_ACCOUNTANT">Finance Manager/Accountant</SelectItem>
+                      {roles.map((role) => (
+                        <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

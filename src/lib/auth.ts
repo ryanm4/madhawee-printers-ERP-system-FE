@@ -12,7 +12,7 @@ const AUTH_COOKIE_KEY = 'auth_token';
  * Decode JWT payload to extract user info (name, role, user_id).
  * Does NOT verify signature — that's done server-side.
  */
-function decodeJWTPayload(token: string): { user_id?: number; name?: string; user_role?: string } | null {
+function decodeJWTPayload(token: string): { user_id?: number; name?: string; user_role?: string; permissions?: string[] } | null {
     try {
         const parts = token.split('.');
         if (parts.length !== 3) return null;
@@ -94,6 +94,16 @@ export function getUser(): GET_ALL_USER | null {
     }
 
     return null;
+}
+
+/**
+ * What the signed-in user's role allows, read from the access token (refreshed tokens carry the
+ * role's latest permissions). Empty when signed out.
+ */
+export function getPermissions(): string[] {
+    const token = getToken();
+    const perms = token ? decodeJWTPayload(token)?.permissions : undefined;
+    return Array.isArray(perms) ? perms : [];
 }
 
 /**

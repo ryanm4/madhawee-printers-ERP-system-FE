@@ -22,7 +22,7 @@ import {
 
 function ViewDispatchAndInvoice() {
   const router = useRouter();
-  const { canModify } = usePermissions();
+  const { canModifyDispatch: canModify } = usePermissions();
   const params = useParams();
   const id = params.id as string;
 

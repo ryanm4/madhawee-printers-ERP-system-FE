@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Building2, Coins, FolderTree, Hash, Landmark, ListChecks, Ruler, type LucideIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Building2, Coins, FolderTree, Hash, Landmark, ListChecks, Ruler, ShieldCheck, type LucideIcon } from "lucide-react";
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb";
 import { cn } from "@/lib/utils";
 import { CompanySection } from "./_components/company-section";
@@ -9,6 +9,8 @@ import { CurrencySection } from "./_components/currency-section";
 import { BankAccountsSection } from "./_components/bank-accounts-section";
 import { CategoriesSection, DropdownListsSection, UnitsSection } from "./_components/list-sections";
 import { NumberingSection } from "./_components/numbering-section";
+import { RolesSection } from "./_components/roles-section";
+import { usePermissions } from "@/hooks/use-permissions";
 
 /**
  * Settings, laid out as an index of places rather than a wall of cards: each panel is a
@@ -20,6 +22,8 @@ interface SettingsPanel {
   /** Shown under the label so the right panel is obvious from the nav */
   hint: string;
   icon: LucideIcon;
+  /** Roles need role.manage; every other panel needs settings.manage */
+  roles?: boolean;
   render: () => React.ReactNode;
 }
 
@@ -31,11 +35,17 @@ const PANELS: SettingsPanel[] = [
   { id: "units", label: "Units of measure", hint: "How stock is counted", icon: Ruler, render: () => <UnitsSection /> },
   { id: "lists", label: "Dropdown lists", hint: "The choices on your forms", icon: ListChecks, render: () => <DropdownListsSection /> },
   { id: "numbering", label: "Document numbering", hint: "Job ticket and MRN number formats", icon: Hash, render: () => <NumberingSection /> },
+  { id: "roles", label: "Roles", hint: "Who can do what", icon: ShieldCheck, roles: true, render: () => <RolesSection /> },
 ];
 
 export default function SettingsPage() {
-  const [activeId, setActiveId] = useState(PANELS[0].id);
-  const active = PANELS.find((p) => p.id === activeId) ?? PANELS[0];
+  const { canManageSettings, canManageRoles } = usePermissions();
+  const panels = useMemo(
+    () => PANELS.filter((p) => (p.roles ? canManageRoles : canManageSettings)),
+    [canManageSettings, canManageRoles]
+  );
+  const [activeId, setActiveId] = useState(panels[0]?.id);
+  const active = panels.find((p) => p.id === activeId) ?? panels[0];
 
   return (
     <div className="mt-3 flex flex-1 flex-col gap-6 p-4 pt-0 sm:p-6 sm:pt-0">
@@ -50,8 +60,8 @@ export default function SettingsPage() {
           aria-label="Settings sections"
           className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:sticky lg:top-4 lg:mx-0 lg:w-60 lg:shrink-0 lg:flex-col lg:self-start lg:overflow-visible lg:px-0 lg:pb-0"
         >
-          {PANELS.map((panel) => {
-            const isActive = panel.id === active.id;
+          {panels.map((panel) => {
+            const isActive = panel.id === active?.id;
             const Icon = panel.icon;
             return (
               <button
@@ -80,7 +90,7 @@ export default function SettingsPage() {
           })}
         </nav>
 
-        <div className="min-w-0 flex-1 pb-6">{active.render()}</div>
+        <div className="min-w-0 flex-1 pb-6">{active?.render()}</div>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { getUser } from "@/lib/auth";
-import { isAdminRole, isRouteAllowedForUser, getDefaultRoute } from "@/lib/permissions";
+import { getPermissions } from "@/lib/auth";
+import { isRouteAllowed, getDefaultRoute } from "@/lib/permissions";
 import {
   IconInnerShadowTop,
 } from "@tabler/icons-react";
@@ -153,22 +153,19 @@ const data = {
   ],
 };
 
-function getNavGroupsForRole(isAdmin: boolean, userRole?: string) {
-  if (isAdmin) return data.navGroups;
-
+function getNavGroupsFor(permissions: string[]) {
   return data.navGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => isRouteAllowedForUser(item.url, userRole)),
+      items: group.items.filter((item) => isRouteAllowed(item.url, permissions)),
     }))
     .filter((group) => group.items.length > 0);
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const user = getUser();
-  const isAdmin = isAdminRole(user?.user_role);
-  const navGroups = getNavGroupsForRole(isAdmin, user?.user_role);
-  const homeHref = getDefaultRoute(user?.user_role);
+  const permissions = getPermissions();
+  const navGroups = getNavGroupsFor(permissions);
+  const homeHref = getDefaultRoute(permissions);
 
   return (
     <Sidebar className="no-print" {...props}>

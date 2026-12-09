@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { getDefaultRoute, isRouteAllowedForUser } from '@/lib/permissions'
+import { getDefaultRoute, isRouteAllowed } from '@/lib/permissions'
 
 /**
  * Decode JWT payload (base64) to extract user_role.
@@ -8,7 +8,7 @@ import { getDefaultRoute, isRouteAllowedForUser } from '@/lib/permissions'
  * The middleware only needs the role for route-level access control.
  * Tampering with the JWT will fail at the backend signature check.
  */
-function decodeJWTPayload(token: string): { user_role?: string; name?: string; user_id?: number } | null {
+function decodeJWTPayload(token: string): { user_role?: string; name?: string; user_id?: number; permissions?: string[] } | null {
     try {
         const parts = token.split('.');
         if (parts.length !== 3) return null;
@@ -27,12 +27,8 @@ export function middleware(request: NextRequest) {
     const token = request.cookies.get('auth_token')?.value
     const { pathname } = request.nextUrl
 
-    // Decode role from the JWT payload (tamper-proof — backend verifies signature)
-    let userRole: string | undefined
-    if (token) {
-        const payload = decodeJWTPayload(token)
-        userRole = payload?.user_role
-    }
+    // The role's permissions travel in the JWT payload (the backend verifies the signature)
+    const permissions = token ? decodeJWTPayload(token)?.permissions : undefined
 
     // Define public routes that don't require authentication
     const publicRoutes = ['/login', '/logout']
@@ -40,11 +36,16 @@ export function middleware(request: NextRequest) {
     // check if the route is public
     const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
 
+    // A token from before roles carried permissions: sign in again to get one that does
+    if (token && !Array.isArray(permissions)) {
+        const response = isPublicRoute ? NextResponse.next() : NextResponse.redirect(new URL('/login', request.url))
+        response.cookies.delete('auth_token')
+        return response
+    }
+
     // If the user is on a public route and has a token, redirect to their home page
-    if (isPublicRoute && token) {
-        if (pathname === '/login') {
-            return NextResponse.redirect(new URL(getDefaultRoute(userRole), request.url))
-        }
+    if (isPublicRoute && token && pathname === '/login') {
+        return NextResponse.redirect(new URL(getDefaultRoute(permissions!), request.url))
     }
 
     // If the user is not on a public route and doesn't have a token, redirect to login
@@ -53,9 +54,9 @@ export function middleware(request: NextRequest) {
         return NextResponse.redirect(loginUrl)
     }
 
-    // Restrict USER role to allowed pages only
-    if (token && !isPublicRoute && userRole && !isRouteAllowedForUser(pathname, userRole)) {
-        return NextResponse.redirect(new URL(getDefaultRoute(userRole), request.url))
+    // Keep users to the screens their role opens
+    if (token && !isPublicRoute && !isRouteAllowed(pathname, permissions!)) {
+        return NextResponse.redirect(new URL(getDefaultRoute(permissions!), request.url))
     }
 
     return NextResponse.next()

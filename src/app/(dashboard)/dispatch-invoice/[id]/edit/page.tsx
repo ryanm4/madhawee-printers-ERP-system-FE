@@ -47,7 +47,7 @@ type DispatchFormValues = z.infer<typeof dispatchInvoiceScheme>;
 
 function EditDispatchandInvoice() {
   const router = useRouter();
-  const { canModify } = usePermissions();
+  const { canModifyDispatch: canModify } = usePermissions();
   const [isLoading, setIsLoading] = useState(false);
   // False until the record has been fetched; until then a skeleton stands in for the form
   const [recordLoaded, setRecordLoaded] = useState(false);
