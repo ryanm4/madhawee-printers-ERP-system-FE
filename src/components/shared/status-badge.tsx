@@ -27,6 +27,7 @@ const statusStyles: Record<string, string> = {
   "ACCEPTED": "border-green-200 bg-green-50 text-green-800 hover:bg-green-100",
   "COMPLETED": "border-green-200 bg-green-50 text-green-800 hover:bg-green-100",
   "REJECTED": "border-red-200 bg-red-50 text-red-800 hover:bg-red-100",
+  "ISSUED": "border-green-200 bg-green-50 text-green-800 hover:bg-green-100",
 
   // Job Ticket specific
   "MATERIALS REQUESTED": "border-yellow-200 bg-yellow-50 text-yellow-800 hover:bg-yellow-100",

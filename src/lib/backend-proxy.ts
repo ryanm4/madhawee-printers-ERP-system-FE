@@ -34,11 +34,12 @@ export async function proxyToBackend(request: NextRequest, prefix: string, path:
   }
 }
 
-type Context = { params: Promise<{ path: string[] }> };
+// path is missing for the prefix itself when the route is an optional catch-all ([[...path]])
+type Context = { params: Promise<{ path?: string[] }> };
 
 /** GET, POST, PUT and DELETE handlers that forward everything under one backend prefix */
 export function backendRoutes(prefix: string) {
   const handle = async (request: NextRequest, context: Context) =>
-    proxyToBackend(request, prefix, (await context.params).path);
+    proxyToBackend(request, prefix, (await context.params).path ?? []);
   return { GET: handle, POST: handle, PUT: handle, DELETE: handle };
 }

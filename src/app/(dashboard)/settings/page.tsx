@@ -30,7 +30,7 @@ const PANELS: SettingsPanel[] = [
   { id: "categories", label: "Item categories", hint: "How stock is grouped", icon: FolderTree, render: () => <CategoriesSection /> },
   { id: "units", label: "Units of measure", hint: "How stock is counted", icon: Ruler, render: () => <UnitsSection /> },
   { id: "lists", label: "Dropdown lists", hint: "The choices on your forms", icon: ListChecks, render: () => <DropdownListsSection /> },
-  { id: "numbering", label: "Document numbering", hint: "Job ticket number formats", icon: Hash, render: () => <NumberingSection /> },
+  { id: "numbering", label: "Document numbering", hint: "Job ticket and MRN number formats", icon: Hash, render: () => <NumberingSection /> },
 ];
 
 export default function SettingsPage() {

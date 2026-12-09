@@ -46,7 +46,7 @@ export function NumberingSection() {
       title="Document numbering"
       description={
         <>
-          How job ticket numbers are built for each purchase order type. <code className="font-mono text-[#14213D]">####</code>{" "}
+          How job ticket and material requisition (MRN) numbers are built. <code className="font-mono text-[#14213D]">####</code>{" "}
           is the running number and <code className="font-mono text-[#14213D]">YY</code> is the year.
         </>
       }
