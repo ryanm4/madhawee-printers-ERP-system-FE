@@ -283,6 +283,7 @@ function EditIssueNote() {
       const payload = {
         ...values,
         date: format(values.date, "yyyy-MM-dd HH:mm:ss"),
+        job_id: values.job_id || undefined, // left out (saved as NULL) when there is no related job
         updated_by: user?.name || "User",
         items: values.items,
       };
@@ -411,7 +412,7 @@ function EditIssueNote() {
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel>
-                        Related Job <span className="text-red-500">*</span>
+                        Related Job
                       </FormLabel>
                       <Combobox
                         items={jobs}
@@ -466,10 +467,13 @@ function EditIssueNote() {
                         control={form.control}
                         name={`items.${index}.item_id`}
                         render={({ field }) => {
-                          const currentItems = jobMaterials.map((m) => ({
-                            value: m.value.toString(),
-                            label: m.label,
-                          }));
+                          // With no related job, any stock item can be issued
+                          const currentItems = watchedJobId
+                            ? jobMaterials.map((m) => ({ value: m.value.toString(), label: m.label }))
+                            : inventoryItems.map((inv) => ({
+                                value: inv.item_id.toString(),
+                                label: [inv.item_sub_category, inv.item_name, inv.size].filter(Boolean).join(" "),
+                              }));
                           // If current item is not in jobMaterials, find it in inventoryItems and add it to the list
                           if (
                             field.value &&
