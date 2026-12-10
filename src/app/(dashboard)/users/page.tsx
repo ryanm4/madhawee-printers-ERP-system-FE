@@ -13,6 +13,7 @@ import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcr
 import { getErrorMessage } from "@/lib/error-utils";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
+import { useRoles } from "@/modules/roles/api";
 
 function UsersComponent() {
   const router = useRouter();
@@ -20,7 +21,9 @@ function UsersComponent() {
   const [search, setSearch] = useSessionStorage("users-search", "");
   const [data, setData] = useState<GET_ALL_USER[]>([]);
 
+  const roles = useRoles();
   const columns = userColumns({
+    roleNames: Object.fromEntries(roles.map((r) => [r.id, r.name])),
     onEdit: (user) => {
       sessionStorage.setItem("editUser", JSON.stringify(user));
       router.push(`/users/${user.id}/edit`);

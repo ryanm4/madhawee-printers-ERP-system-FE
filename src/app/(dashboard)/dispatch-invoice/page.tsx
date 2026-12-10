@@ -22,7 +22,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 
 function DispatchInvoiceManagement() {
   const router = useRouter();
-  const { canModify, canExportList, canCreateDispatch } = usePermissions();
+  const { canModifyDispatch: canModify, canExportList, canCreateDispatch } = usePermissions();
   const [data, setData] = useState<ALL_DISPATCH[]>([]);
   const [deleteId, setDeleteId] = useState<string | number | null>(null);
   const [isLoading, setIsLoading] = useState(true);  // starts loading: the page fetches as soon as it opens

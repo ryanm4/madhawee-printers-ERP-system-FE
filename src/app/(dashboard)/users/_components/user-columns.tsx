@@ -12,6 +12,8 @@ import { GET_ALL_USER } from "@/modules/users/types";
 
 interface UserTableActions {
   onEdit: (user: GET_ALL_USER) => void;
+  /** Role key → name, for showing custom roles by name */
+  roleNames?: Record<string, string>;
 }
 
 export const userColumns = (
@@ -48,6 +50,10 @@ export const userColumns = (
   {
     accessorKey: "user_role",
     header: "User Role",
+    cell: ({ row }) => {
+      const key = (row.original.user_role ?? "").toUpperCase().trim();
+      return actions.roleNames?.[key] ?? row.original.user_role;
+    },
   },
   {
     accessorKey: "created_on",

@@ -12,7 +12,7 @@ import z from "zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { loginApi } from "@/modules/login/api";
-import { setToken, setUser } from "@/lib/auth";
+import { getPermissions, setToken, setUser } from "@/lib/auth";
 import { getDefaultRoute } from "@/lib/permissions";
 import { toast } from "sonner";
 
@@ -64,7 +64,7 @@ export function LoginForm({
       setUser(response.data.user);
 
       toast("Signed in");
-      router.push(getDefaultRoute(response.data.user?.user_role));
+      router.push(getDefaultRoute(getPermissions()));
     } catch (error) {
       console.error("Login failed:", error);
       setError(signInErrorMessage(error));

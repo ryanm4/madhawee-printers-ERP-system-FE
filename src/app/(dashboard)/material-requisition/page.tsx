@@ -26,7 +26,7 @@ import { DataTable } from "../grn/_components/grn_table";
 
 function MRNList() {
   const router = useRouter();
-  const { canManageMRN } = usePermissions();
+  const { canManageMRN, canCreateMRN } = usePermissions();
   const [data, setData] = useState<MRN[] | null>(null);
   const [search, setSearch] = useSessionStorage("mrn-search", "");
   const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -133,7 +133,7 @@ function MRNList() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          {canManageMRN && (
+          {canCreateMRN && (
             <Button onClick={() => router.push("/material-requisition/create")}>
               <PlusIcon /> Create New MRN
             </Button>
@@ -145,8 +145,8 @@ function MRNList() {
           <EmptyState
             title="No MRN Found"
             description="No material requisition notes have been raised yet."
-            createLabel={canManageMRN ? "Create New MRN" : ""}
-            createPath={canManageMRN ? "/material-requisition/create" : ""}
+            createLabel={canCreateMRN ? "Create New MRN" : ""}
+            createPath={canCreateMRN ? "/material-requisition/create" : ""}
           />
         ) : (
           <DataTable columns={columns} data={data} searchValue={search} />
