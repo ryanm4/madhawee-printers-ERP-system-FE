@@ -1,6 +1,7 @@
 "use client"
 
 import { Edit2 } from "lucide-react"
+import { JobTicketStatus } from "@/config/enum"
 import { RecordViewSkeleton } from "@/components/shared/page-skeletons";
 import { format } from "date-fns"
 import { parseLocalDate } from "@/hooks/sql-date-time"
@@ -220,7 +221,7 @@ function JobViewTicket() {
                                 }}
                             />
                         )}
-                        {canModifyJobTicket && (
+                        {canModifyJobTicket && job?.status !== JobTicketStatus.CANCELLED && (
                             <Button type="button" onClick={() => router.push(`/job-ticket/${id}/edit`)}>
                                 <Edit2 className="h-4 w-4" /> Edit Job Ticket
                             </Button>

@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ALL_TICKETS } from "@/modules/job-tickets/types"
 import { ColumnDef } from "@tanstack/react-table"
-import { ArrowUpDown, EyeIcon, MoreHorizontal, PencilIcon, TrashIcon, ArrowRightIcon, Printer } from "lucide-react"
+import { ArrowUpDown, EyeIcon, MoreHorizontal, PencilIcon, TrashIcon, ArrowRightIcon, Printer, XCircleIcon } from "lucide-react"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { format } from "date-fns"
 import { getNextJobTicketStatus } from "@/lib/status-workflow"
+import { JobTicketStatus } from "@/config/enum"
 import { parseLocalDate } from "@/hooks/sql-date-time"
 
 interface JobTicketTableActions {
@@ -117,6 +118,18 @@ export const jobTicketColumns = (
                                 }
                                 return null;
                             })()}
+                            {canUpdateStatus && job_ticket.status === JobTicketStatus.CREATED && (
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => {
+                                        if (confirm(`Cancel job ${job_ticket.job_number || job_ticket.job_id}? This can't be undone.`))
+                                            actions.onStatusChange(job_ticket.job_id, JobTicketStatus.CANCELLED)
+                                    }}
+                                >
+                                    <XCircleIcon className="mr-2 h-4 w-4" />
+                                    Cancel Job Ticket
+                                </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem
                                 onClick={() => actions.onView(job_ticket.job_id)}
                             >
@@ -126,12 +139,12 @@ export const jobTicketColumns = (
 
                             {canModify && (
                                 <>
-                                    <DropdownMenuItem
+                                    {job_ticket.status !== JobTicketStatus.CANCELLED && <DropdownMenuItem
                                         onClick={() => actions.onEdit(job_ticket.job_id)}
                                     >
                                         <PencilIcon className="mr-2 h-4 w-4" />
                                         Edit Job Ticket
-                                    </DropdownMenuItem>
+                                    </DropdownMenuItem>}
 
                                     <DropdownMenuItem
                                         variant="destructive"
