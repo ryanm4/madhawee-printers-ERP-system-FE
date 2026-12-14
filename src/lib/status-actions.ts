@@ -44,9 +44,13 @@ export const statusActions = {
   },
 
   jobTicket(status: string, p: ClientPermissions): StatusAction[] {
-    // Later stages (partly dispatched, completed) follow from dispatches, not by hand
+    // Later stages (partly dispatched, completed) follow from dispatches, not by hand.
+    // Once production starts the job can no longer be cancelled.
     if (status === JobTicketStatus.CREATED && p.canUpdateJobTicketStatus) {
-      return [{ to: JobTicketStatus.IN_PRODUCTION, label: "Start production", description: "Work on this job has begun on the floor." }];
+      return [
+        { to: JobTicketStatus.IN_PRODUCTION, label: "Start production", description: "Work on this job has begun on the floor." },
+        { to: JobTicketStatus.CANCELLED, label: "Cancel job", description: "The job won't go ahead. This can't be undone." },
+      ];
     }
     return [];
   },

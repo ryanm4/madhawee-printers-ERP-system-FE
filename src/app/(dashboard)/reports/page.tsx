@@ -11,7 +11,7 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Combobox } from "@/components/shared/combobox";
+import { MultiCombobox } from "@/components/shared/multi-combobox";
 import { PRODUCT_TYPES, REPORT_TYPES } from "@/config/enum";
 import { useOptionList } from "@/hooks/use-option-list";
 import { CustomerApi } from "@/modules/customer/api";
@@ -60,8 +60,8 @@ const GeneralReportSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "From date must be YYYY-MM-DD"),
   toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "To date must be YYYY-MM-DD"),
-  customer_id: z.union([z.number(), z.string()]).optional(),
-  product_type: z.string().optional(),
+  customer_id: z.array(z.string()).optional(),
+  product_type: z.array(z.string()).optional(),
   job_name: z.string().optional(),
 });
 
@@ -70,11 +70,11 @@ const InventoryReportSchema = z
     report_type: z.string().min(1, "Report Type is required"),
     from_date: z.string().optional(),
     to_date: z.string().optional(),
-    item_category: z.string().optional(),
-    item_sub_category: z.string().optional(),
-    supplier_name: z.string().optional(),
-    item_id: z.string().optional(),
-    job_id: z.string().optional(),
+    item_category: z.array(z.string()).optional(),
+    item_sub_category: z.array(z.string()).optional(),
+    supplier_name: z.array(z.string()).optional(),
+    item_id: z.array(z.string()).optional(),
+    job_id: z.array(z.string()).optional(),
   })
   .superRefine((data, ctx) => {
     const requiresDates = !["STOCK_VALUE", "STOCK_AGING", "LOW_STOCK"].includes(
@@ -112,9 +112,12 @@ const QuotationReportSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "From date must be YYYY-MM-DD"),
   toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "To date must be YYYY-MM-DD"),
-  customer_id: z.union([z.string(), z.number()]).optional(),
-  salesperson: z.string().optional(),
+  customer_id: z.array(z.string()).optional(),
+  salesperson: z.array(z.string()).optional(),
 });
+
+/** A multi-select filter as sent to the server: undefined when nothing is picked (all) */
+const many = (v?: string[]) => (v && v.length ? v : undefined);
 
 function ReportsPage() {
   const [customer, setCustomer] = useState<CUSTOMER[]>([]);
@@ -141,11 +144,11 @@ function ReportsPage() {
 
   // Client-side filtering states for Sales Tab
   const [selectedSalesCustomerId, setSelectedSalesCustomerId] =
-    useState<string>("");
+    useState<string[]>([]);
   const [selectedSalesCurrency, setSelectedSalesCurrency] =
-    useState<string>("");
+    useState<string[]>([]);
   const [selectedSalespersonName, setSelectedSalespersonName] =
-    useState<string>("");
+    useState<string[]>([]);
   const [jobList, setJobList] = useState<
     { value: string; label: string; fullJob?: any }[]
   >([]);
@@ -153,7 +156,7 @@ function ReportsPage() {
   const [issueNotesList, setIssueNotesList] = useState<any[]>([]);
   const [grnList, setGrnList] = useState<any[]>([]);
   const [selectedDispatchStatus, setSelectedDispatchStatus] =
-    useState<string>("all");
+    useState<string[]>([]);
 
   useEffect(() => {
     const fetchCustomer = async () => {
@@ -296,8 +299,8 @@ function ReportsPage() {
       reportType: "",
       fromDate: defaultFromDate,
       toDate: defaultToDate,
-      customer_id: undefined,
-      product_type: "",
+      customer_id: [],
+      product_type: [],
       job_name: "",
     },
   });
@@ -308,9 +311,9 @@ function ReportsPage() {
       report_type: "",
       from_date: defaultFromDate,
       to_date: defaultToDate,
-      item_category: "ALL",
-      item_sub_category: "ALL",
-      job_id: "ALL",
+      item_category: [],
+      item_sub_category: [],
+      job_id: [],
     },
   });
 
@@ -336,10 +339,10 @@ function ReportsPage() {
   const watchedQuotationType = quotationForm.watch("reportType");
   const watchedSalesType = salesForm.watch("report_type");
   useEffect(() => {
-    setSelectedSalesCustomerId("");
-    setSelectedSalesCurrency("");
-    setSelectedSalesCurrency("");
-    setSelectedSalespersonName("");
+    setSelectedSalesCustomerId([]);
+    setSelectedSalesCurrency([]);
+    setSelectedSalesCurrency([]);
+    setSelectedSalespersonName([]);
 
     if (watchedSalesType === "SALES_DAILY") {
       const today = format(new Date(), "yyyy-MM-dd");
@@ -355,23 +358,20 @@ function ReportsPage() {
     try {
       setLoading(true);
       if (data.reportType === JOB_DELIVERY_SUMMARY) {
-        const customerId =
-          data.customer_id && data.customer_id !== "ALL"
-            ? Number(data.customer_id)
-            : undefined;
+        const customerIds = many(data.customer_id);
         const jobName = data.job_name?.trim() || undefined;
         const response = await ReportsApi.jobDeliverySummary({
           fromDate: `${data.fromDate} 00:00:00`,
           toDate: `${data.toDate} 23:59:59`,
-          customer_id: customerId,
+          customer_id: customerIds,
           job_name: jobName,
         });
         setReportData(response.data?.data || []);
         setGrandTotal(null);
         // Saved with the run, so the PDF names the filters that produced it
-        const customerName = customerId
-          ? customer.find((c) => c.customer_id === customerId)?.company_name
-          : undefined;
+        const customerName = customerIds
+          ?.map((id) => customer.find((c) => String(c.customer_id) === id)?.company_name ?? id)
+          .join(", ");
         setJobDeliveryFilters(
           [
             customerName && `Customer: ${customerName}`,
@@ -391,14 +391,10 @@ function ReportsPage() {
           fromDate: `${data.fromDate} 00:00:00`,
           toDate: `${data.toDate} 23:59:59`,
           ...(isAdvanced && {
-            customer_id: (data.customer_id && data.customer_id !== "ALL"
-              ? Number(data.customer_id)
-              : undefined) as number | undefined,
+            customer_id: many(data.customer_id),
             product_type:
-              data.reportType === "JOB_PRODUCTION" &&
-              data.product_type &&
-              data.product_type !== "ALL"
-                ? data.product_type
+              data.reportType === "JOB_PRODUCTION"
+                ? many(data.product_type)
                 : undefined,
           }),
         },
@@ -436,22 +432,16 @@ function ReportsPage() {
           from_date: data.from_date,
           to_date: data.to_date,
         }),
-        ...(data.item_category &&
-          data.item_category !== "ALL" && {
-            item_category: data.item_category,
-          }),
-        ...(data.item_sub_category &&
-          data.item_sub_category !== "ALL" && {
-            item_sub_category: data.item_sub_category,
-          }),
+        item_category: many(data.item_category),
+        item_sub_category: many(data.item_sub_category),
         ...(data.report_type === "MATERIAL_CONSUMPTION_SUMMARY" && {
-          item_id: data.item_id,
+          item_id: many(data.item_id),
         }),
         ...(data.report_type === "MATERIAL_CONSUMPTION_BY_JOB" && {
-          job_id: data.job_id,
+          job_id: many(data.job_id),
         }),
         ...(data.report_type === "GRN_REPORT" && {
-          supplier_name: data.supplier_name,
+          supplier_name: many(data.supplier_name),
         }),
       };
 
@@ -503,13 +493,8 @@ function ReportsPage() {
           // Whole days in local time; a bare date would stop at midnight and drop the last day
           fromDate: `${data.fromDate} 00:00:00`,
           toDate: `${data.toDate} 23:59:59`,
-          customer_id: (data.customer_id && data.customer_id !== "ALL"
-            ? Number(data.customer_id)
-            : undefined) as number | undefined,
-          salesperson:
-            data.salesperson && data.salesperson !== "ALL"
-              ? data.salesperson
-              : undefined,
+          customer_id: many(data.customer_id),
+          salesperson: many(data.salesperson),
         },
       };
 
@@ -572,11 +557,11 @@ function ReportsPage() {
       reportType: currentType,
       fromDate: defaultFromDate,
       toDate: defaultToDate,
-      customer_id: undefined,
-      product_type: "",
+      customer_id: [],
+      product_type: [],
       job_name: "",
     });
-    setSelectedDispatchStatus("all");
+    setSelectedDispatchStatus([]);
     setReportData([]);
     setGrandTotal(null);
     setLastRun(null);
@@ -588,11 +573,11 @@ function ReportsPage() {
       report_type: currentType,
       from_date: defaultFromDate,
       to_date: defaultToDate,
-      item_category: "ALL",
-      item_sub_category: "ALL",
-      supplier_name: "ALL",
-      item_id: "ALL",
-      job_id: "ALL",
+      item_category: [],
+      item_sub_category: [],
+      supplier_name: [],
+      item_id: [],
+      job_id: [],
     });
     setReportData([]);
     setGrandTotal(null);
@@ -606,9 +591,9 @@ function ReportsPage() {
       from_date: defaultFromDate,
       to_date: defaultToDate,
     });
-    setSelectedSalesCustomerId("");
-    setSelectedSalesCurrency("");
-    setSelectedSalespersonName("");
+    setSelectedSalesCustomerId([]);
+    setSelectedSalesCurrency([]);
+    setSelectedSalespersonName([]);
     setReportData([]);
     setGrandTotal(null);
     setLastRun(null);
@@ -620,8 +605,8 @@ function ReportsPage() {
       reportType: currentType,
       fromDate: defaultFromDate,
       toDate: defaultToDate,
-      customer_id: undefined,
-      salesperson: undefined,
+      customer_id: [],
+      salesperson: [],
     });
     setReportData([]);
     setGrandTotal(null);
@@ -895,30 +880,25 @@ function ReportsPage() {
 
     if (activeTab === "sales") {
       if (watchedSalesType === "SALES_BY_CUSTOMER") {
-        if (selectedSalesCustomerId && selectedSalesCustomerId !== "ALL") {
-          data = data.filter(
-            (row: any) =>
-              String(row.customer_id) === String(selectedSalesCustomerId)
+        if (selectedSalesCustomerId.length) {
+          data = data.filter((row: any) =>
+            selectedSalesCustomerId.includes(String(row.customer_id))
           );
         }
-        if (selectedSalesCurrency && selectedSalesCurrency !== "ALL") {
-          data = data.filter(
-            (row: any) =>
-              String(row.currency || "").toLowerCase() ===
-              selectedSalesCurrency.toLowerCase()
+        if (selectedSalesCurrency.length) {
+          data = data.filter((row: any) =>
+            selectedSalesCurrency.includes(
+              String(row.currency || "").toUpperCase()
+            )
           );
         }
       } else if (
         watchedSalesType === "SALES_BY_SALESPERSON" &&
-        selectedSalespersonName &&
-        selectedSalespersonName !== "ALL"
+        selectedSalespersonName.length
       ) {
-        data = data.filter(
-          (row: any) =>
-            String(row.salesperson || "")
-              .trim()
-              .toLowerCase() ===
-            String(selectedSalespersonName).trim().toLowerCase()
+        const wanted = selectedSalespersonName.map((n) => n.trim().toLowerCase());
+        data = data.filter((row: any) =>
+          wanted.includes(String(row.salesperson || "").trim().toLowerCase())
         );
       } else if (watchedSalesType === "SALES_BY_PRODUCT") {
         data = sortInventoryItemsByCategory(data);
@@ -1162,14 +1142,14 @@ function ReportsPage() {
       activeTab === "general" &&
       watchedGeneralType === "DISPATCH_INSIGHTS"
     ) {
-      if (selectedDispatchStatus && selectedDispatchStatus !== "all") {
+      if (selectedDispatchStatus.length) {
         // Saved statuses are upper case, and "partially" is stored in a few spellings
-        const wanted = selectedDispatchStatus.toUpperCase();
+        const wanted = selectedDispatchStatus.map((w) => w.toUpperCase());
         data = data.filter((row: any) => {
           const status = String(row.status || "").toUpperCase();
-          return wanted.startsWith("PARTIAL")
-            ? status.startsWith("PARTIAL")
-            : status === wanted;
+          return wanted.some((w) =>
+            w.startsWith("PARTIAL") ? status.startsWith("PARTIAL") : status === w
+          );
         });
       }
       data = data.map((row: any, index: number) => {
@@ -1369,19 +1349,19 @@ function ReportsPage() {
       const selectedCat = inventoryForm.watch("item_category");
       const selectedSubCat = inventoryForm.watch("item_sub_category");
 
-      if (selectedCat && selectedCat !== "ALL") {
-        data = data.filter(
-          (row: any) =>
-            String(row.item_category || row.category || "").toLowerCase() ===
-            selectedCat.toLowerCase()
+      const lower = (v?: string[]) => (v ?? []).map((x) => x.toLowerCase());
+      if (selectedCat?.length) {
+        data = data.filter((row: any) =>
+          lower(selectedCat).includes(
+            String(row.item_category || row.category || "").toLowerCase()
+          )
         );
       }
-      if (selectedSubCat && selectedSubCat !== "ALL") {
-        data = data.filter(
-          (row: any) =>
-            String(
-              row.item_sub_category || row.subCategory || ""
-            ).toLowerCase() === selectedSubCat.toLowerCase()
+      if (selectedSubCat?.length) {
+        data = data.filter((row: any) =>
+          lower(selectedSubCat).includes(
+            String(row.item_sub_category || row.subCategory || "").toLowerCase()
+          )
         );
       }
 
@@ -1956,9 +1936,11 @@ function ReportsPage() {
             }
           }
 
-          const selectedJobIdInForm = inventoryForm.watch("job_id");
+          // Only a single picked job tells us which job a row belongs to
+          const pickedJobs = inventoryForm.watch("job_id") ?? [];
+          const selectedJobIdInForm = pickedJobs.length === 1 ? pickedJobs[0] : null;
           const selectedJobInForm =
-            selectedJobIdInForm && selectedJobIdInForm !== "ALL"
+            selectedJobIdInForm
               ? jobList.find(
                   (j) =>
                     String(j.value) === String(selectedJobIdInForm) ||
@@ -2278,24 +2260,15 @@ function ReportsPage() {
                         render={({ field }) => (
                           <FormItem className="w-[220px]">
                             <FormLabel>Customer</FormLabel>
-                            <Combobox
+                            <MultiCombobox
                               items={[
-                                { value: "ALL", label: "All customers" },
                                 ...customer.map((c) => ({
                                   value: String(c.customer_id),
                                   label: c.company_name,
                                 })),
                               ]}
-                              value={field.value ? String(field.value) : ""}
-                              onValueChange={(val) =>
-                                field.onChange(
-                                  val === "ALL"
-                                    ? "ALL"
-                                    : val
-                                    ? Number(val)
-                                    : undefined
-                                )
-                              }
+                              value={field.value ?? []}
+                              onValueChange={field.onChange}
                               placeholder="All customers"
                             />
                           </FormItem>
@@ -2330,13 +2303,12 @@ function ReportsPage() {
                         render={({ field }) => (
                           <FormItem className="w-[200px]">
                             <FormLabel>Product type</FormLabel>
-                            <Combobox
+                            <MultiCombobox
                               items={[
-                                { value: "ALL", label: "All product types" },
                                 // Jobs store the type's name ("MASTER CARTON"), not its key
                                 ...productTypeOptions,
                               ]}
-                              value={field.value ?? ""}
+                              value={field.value ?? []}
                               onValueChange={field.onChange}
                               placeholder="All product types"
                             />
@@ -2348,9 +2320,8 @@ function ReportsPage() {
                     {watchedGeneralType === "DISPATCH_INSIGHTS" && (
                       <div className="flex flex-col gap-2 w-[200px]">
                         <Label>Status</Label>
-                        <Combobox
+                        <MultiCombobox
                           items={[
-                            { value: "all", label: "All statuses" },
                             { value: "Pending", label: "Pending" },
                             {
                               value: "Partially Dispatch",
@@ -2388,12 +2359,11 @@ function ReportsPage() {
                       render={({ field }) => (
                         <FormItem className="w-[190px]">
                           <FormLabel>Category</FormLabel>
-                          <Combobox
+                          <MultiCombobox
                             items={[
-                              { value: "ALL", label: "All categories" },
                               ...categoryOptions,
                             ]}
-                            value={field.value ?? "ALL"}
+                            value={field.value ?? []}
                             onValueChange={field.onChange}
                             placeholder="All categories"
                           />
@@ -2406,12 +2376,11 @@ function ReportsPage() {
                       render={({ field }) => (
                         <FormItem className="w-[190px]">
                           <FormLabel>Sub-category</FormLabel>
-                          <Combobox
+                          <MultiCombobox
                             items={[
-                              { value: "ALL", label: "All sub-categories" },
                               ...subCategoryOptions,
                             ]}
-                            value={field.value ?? "ALL"}
+                            value={field.value ?? []}
                             onValueChange={field.onChange}
                             placeholder="All sub-categories"
                           />
@@ -2426,15 +2395,14 @@ function ReportsPage() {
                         render={({ field }) => (
                           <FormItem className="w-[220px]">
                             <FormLabel>Supplier</FormLabel>
-                            <Combobox
+                            <MultiCombobox
                               items={[
-                                { value: "ALL", label: "All suppliers" },
                                 ...suppliers.map((s) => ({
                                   value: s.company_name,
                                   label: s.company_name,
                                 })),
                               ]}
-                              value={field.value ?? "ALL"}
+                              value={field.value ?? []}
                               onValueChange={field.onChange}
                               placeholder="All suppliers"
                             />
@@ -2451,12 +2419,11 @@ function ReportsPage() {
                         render={({ field }) => (
                           <FormItem className="w-[280px]">
                             <FormLabel>Item</FormLabel>
-                            <Combobox
+                            <MultiCombobox
                               items={[
-                                { value: "ALL", label: "All items" },
                                 ...inventoryItems,
                               ]}
-                              value={field.value ?? "ALL"}
+                              value={field.value ?? []}
                               onValueChange={field.onChange}
                               placeholder="All items"
                             />
@@ -2472,12 +2439,11 @@ function ReportsPage() {
                         render={({ field }) => (
                           <FormItem className="w-[280px]">
                             <FormLabel>Job</FormLabel>
-                            <Combobox
+                            <MultiCombobox
                               items={[
-                                { value: "ALL", label: "All jobs" },
                                 ...jobList,
                               ]}
-                              value={field.value ?? "ALL"}
+                              value={field.value ?? []}
                               onValueChange={field.onChange}
                               placeholder="All jobs"
                             />
@@ -2509,9 +2475,8 @@ function ReportsPage() {
                       <>
                         <div className="flex flex-col gap-2 w-[220px]">
                           <Label>Customer</Label>
-                          <Combobox
+                          <MultiCombobox
                             items={[
-                              { value: "", label: "All customers" },
                               ...customer.map((c) => ({
                                 value: String(c.customer_id),
                                 label: c.company_name,
@@ -2524,9 +2489,8 @@ function ReportsPage() {
                         </div>
                         <div className="flex flex-col gap-2 w-[150px]">
                           <Label>Currency</Label>
-                          <Combobox
+                          <MultiCombobox
                             items={[
-                              { value: "", label: "All currencies" },
                               { value: "LKR", label: "LKR" },
                               { value: "USD", label: "USD" },
                             ]}
@@ -2541,9 +2505,8 @@ function ReportsPage() {
                     {watchedSalesType === "SALES_BY_SALESPERSON" && (
                       <div className="flex flex-col gap-2 w-[220px]">
                         <Label>Salesperson</Label>
-                        <Combobox
+                        <MultiCombobox
                           items={[
-                            { value: "", label: "All salespeople" },
                             ...salespersonOptions,
                           ]}
                           value={selectedSalespersonName}
@@ -2607,16 +2570,15 @@ function ReportsPage() {
                         render={({ field }) => (
                           <FormItem className="w-[220px]">
                             <FormLabel>Customer</FormLabel>
-                            <Combobox
+                            <MultiCombobox
                               items={[
-                                { value: "ALL", label: "All customers" },
                                 ...customer.map((c) => ({
                                   value: String(c.customer_id),
                                   label: c.company_name,
                                 })),
                               ]}
-                              value={field.value ? String(field.value) : ""}
-                              onValueChange={(val) => field.onChange(val)}
+                              value={field.value ?? []}
+                              onValueChange={field.onChange}
                               placeholder="All customers"
                             />
                           </FormItem>
@@ -2630,12 +2592,11 @@ function ReportsPage() {
                         render={({ field }) => (
                           <FormItem className="w-[220px]">
                             <FormLabel>Salesperson</FormLabel>
-                            <Combobox
+                            <MultiCombobox
                               items={[
-                                { value: "ALL", label: "All salespeople" },
                                 ...salespersonOptions,
                               ]}
-                              value={field.value ?? ""}
+                              value={field.value ?? []}
                               onValueChange={field.onChange}
                               placeholder="All salespeople"
                             />

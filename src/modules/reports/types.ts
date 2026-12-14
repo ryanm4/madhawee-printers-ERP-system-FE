@@ -3,9 +3,10 @@ export interface CREATE_REPORT {
     filters: {
         fromDate: Date | string,
         toDate: Date | string,
-        customer_id?: number,
+        customer_id?: string[],
         status?: string,
-        product_type?: string,
+        product_type?: string[],
+        salesperson?: string[],
     }
 }
 /** One job in the Job Delivery Summary: what was ordered against what has been dispatched */

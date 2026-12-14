@@ -74,7 +74,7 @@ function CreateIssueNote() {
         const response = await jobTicketsApi.getAll();
         if (response.status === 200) {
           setJobs(
-            response.data.map((job: ALL_TICKETS) => ({
+            response.data.filter((job: ALL_TICKETS) => job.status !== JobTicketStatus.CANCELLED).map((job: ALL_TICKETS) => ({
               value: job.job_id.toString(),
               label: job.job_number || `Job #${job.job_id}`,
             }))

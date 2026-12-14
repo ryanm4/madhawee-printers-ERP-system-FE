@@ -1,5 +1,6 @@
 "use client";
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb";
+import { JobTicketStatus } from "@/config/enum";
 import { getErrorMessage } from "@/lib/error-utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
@@ -129,7 +130,7 @@ function EditIssueNote() {
         const response = await jobTicketsApi.getAll();
         if (response.status === 200) {
           setJobs(
-            response.data.map((job: ALL_TICKETS) => ({
+            response.data.filter((job: ALL_TICKETS) => job.status !== JobTicketStatus.CANCELLED).map((job: ALL_TICKETS) => ({
               value: job.job_id.toString(),
               label: job.job_number || `Job #${job.job_id}`,
             }))

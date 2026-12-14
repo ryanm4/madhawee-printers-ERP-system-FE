@@ -33,6 +33,7 @@ export enum JobTicketStatus {
     // PRINTING_COMPLETED = "PRINTING COMPLETED",
     PARTIALLY_DISPATCHED = "PARTIALLY DISPATCHED",
     COMPLETED = "COMPLETED",
+    CANCELLED = "CANCELLED",
 }
 
 export enum TaxTypes {
