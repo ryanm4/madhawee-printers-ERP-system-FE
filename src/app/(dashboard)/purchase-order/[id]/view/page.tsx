@@ -93,7 +93,7 @@ function ViewPurchaseOrder() {
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               From <span className="font-medium text-[#1B2433]">{po.customer?.name}</span>
-              {formatViewDate(po.po_date) && <>, dated {formatViewDate(po.po_date)}</>}
+              {po.po_date && <>, dated {formatViewDate(parseLocalDate(po.po_date))}</>}
             </p>
           </div>
         )}
@@ -123,7 +123,7 @@ function ViewPurchaseOrder() {
                 <Detail label="Purchase order no" value={po.customer_po} />
                 <Detail label="Quotation no" value={po.quote_id ? String(po.quote_id) : null} />
                 <Detail label="Purchase order type" value={poTypeLabels[Number(po.po_type_id)]} />
-                <Detail label="PO date" value={formatViewDate(po.po_date)} />
+                <Detail label="PO date" value={po.po_date ? formatViewDate(parseLocalDate(po.po_date)) : null} />
                 <Detail label="Currency" value={currency} />
                 <Detail label="Sales ref" value={po.sales_ref} />
                 <Detail label="Batch ref" value={po.batch_ref} />

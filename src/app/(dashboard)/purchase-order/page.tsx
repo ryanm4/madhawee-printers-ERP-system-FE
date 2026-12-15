@@ -1,4 +1,5 @@
 "use client";
+import { parseLocalDate } from "@/hooks/sql-date-time";
 import { useSessionStorage } from "@/hooks/use-session-storage";
 import { TableSkeleton } from "@/components/shared/page-skeletons";
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb";
@@ -85,7 +86,7 @@ function PurchaseOrderPage() {
     })();
 
     const matchesDate = !date || !date.from || (() => {
-      const itemDate = new Date(item.po_date || item.created_on || 0);
+      const itemDate = parseLocalDate(item.po_date || item.created_on || new Date(0));
       const start = startOfDay(date.from!);
       const end = date.to ? endOfDay(date.to) : endOfDay(date.from!);
       return isWithinInterval(itemDate, { start, end });

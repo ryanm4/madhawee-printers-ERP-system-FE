@@ -30,7 +30,7 @@ import { parseLocalDate } from "@/hooks/sql-date-time";
 import { cn } from "@/lib/utils";
 import type { PURCHASE_ORDER, PURCHASE_ORDER_JOBS } from "@/modules/purchase-order/types";
 
-const formatDate = (value?: Date | string | null) => (value ? format(new Date(value), "dd MMM yyyy") : null);
+const formatDate = (value?: Date | string | null) => (value ? format(parseLocalDate(value), "dd MMM yyyy") : null);
 
 /** Words people use for an order, rather than the stored codes */
 const ORDER_LABEL: Record<string, string> = { CREATED: "Approved" };
