@@ -111,7 +111,7 @@ export function DataTable<TData, TValue>({
                 </DropdownMenu>
             </div>
             <div className="overflow-hidden rounded-lg border border-[#E4E8F0] bg-white">
-                <Table className="table-fixed w-full">
+                <Table>
                     <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
