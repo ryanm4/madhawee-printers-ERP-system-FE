@@ -662,7 +662,7 @@ function EditJobTicket() {
               po.po_date &&
               (!isInitialLoad.current || !form.getValues("orderReceivedDate"))
             ) {
-              form.setValue("orderReceivedDate", new Date(po.po_date));
+              form.setValue("orderReceivedDate", parseLocalDate(po.po_date));
             }
 
             form.setValue("tcNo", po.TC_E_PR_No);

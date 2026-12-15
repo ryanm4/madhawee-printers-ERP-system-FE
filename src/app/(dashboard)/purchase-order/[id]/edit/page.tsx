@@ -1,4 +1,5 @@
 "use client";
+import { parseLocalDate } from "@/hooks/sql-date-time";
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb";
 import { FormSkeleton } from "@/components/shared/page-skeletons";
 import { GET_ALL_USER } from "@/modules/users/types";
@@ -274,7 +275,8 @@ function EditPurchaseOrder() {
             purchaseOrderType: poData.po_type_id as PurchaseOrderType,
             batchRef: poData.batch_ref,
             salesRef: poData.sales_ref || "",
-            poDate: poData.po_date ? new Date(poData.po_date) : new Date(),
+            // The stored date as is: new Date() would read it as UTC and move it 5.5 hours on every save
+            poDate: poData.po_date ? parseLocalDate(poData.po_date) : new Date(),
             currency: poData.currency || "LKR",
             itemDetails: poData.po_items.map((item) => ({
               item_code: item.itemCode ? String(item.itemCode) : "",
