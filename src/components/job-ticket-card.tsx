@@ -19,6 +19,7 @@ import {
   Hash,
   Package,
   Play,
+  XCircleIcon,
 } from "lucide-react";
 import React, { useState } from "react";
 import {
@@ -70,6 +71,7 @@ export function JobTicketCard({
     ticket.status === JobTicketStatus.IN_PRODUCTION ||
     ticket.status === JobTicketStatus.PARTIALLY_DISPATCHED ||
     ticket.status === JobTicketStatus.COMPLETED;
+  const cancelled = ticket.status === JobTicketStatus.CANCELLED;
   const progress =
     quantity > 0 ? Math.min(100, (completed / quantity) * 100) : 0;
 
@@ -121,7 +123,7 @@ export function JobTicketCard({
               <EyeIcon className="mr-2 h-4 w-4" />
               View Details
             </DropdownMenuItem>
-            {canModify && (
+            {canModify && !cancelled && (
               <DropdownMenuItem onSelect={() => onEdit(ticket.job_id)}>
                 <PencilIcon className="mr-2 h-4 w-4" />
                 Edit Ticket
@@ -131,6 +133,21 @@ export function JobTicketCard({
               <Printer className="mr-2 h-4 w-4" />
               Print Ticket
             </DropdownMenuItem>
+            {canUpdateStatus && ticket.status === JobTicketStatus.CREATED && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() => {
+                    if (confirm(`Cancel job ${ticket.job_number || ticket.job_id}? This can't be undone.`))
+                      onStatusChange(ticket.job_id, JobTicketStatus.CANCELLED);
+                  }}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <XCircleIcon className="mr-2 h-4 w-4" />
+                  Cancel Job Ticket
+                </DropdownMenuItem>
+              </>
+            )}
             {canModify && (
               <>
                 <DropdownMenuSeparator />
@@ -235,7 +252,7 @@ export function JobTicketCard({
             <Button
               className={cn(
                 "h-9 w-full font-semibold",
-                inProduction &&
+                (inProduction || cancelled) &&
                   "bg-[#F1F3F8] text-[#4B5567] disabled:opacity-100"
               )}
               onClick={async () => {
@@ -253,6 +270,7 @@ export function JobTicketCard({
                 ticket.status === JobTicketStatus.IN_PRODUCTION ||
                 ticket.status === JobTicketStatus.PARTIALLY_DISPATCHED ||
                 ticket.status === JobTicketStatus.COMPLETED ||
+                cancelled ||
                 isUpdatingStatus
               }
             >
@@ -260,6 +278,8 @@ export function JobTicketCard({
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : ticket.status === JobTicketStatus.COMPLETED ? (
                 <CircleCheck className="mr-2 h-4 w-4" />
+              ) : cancelled ? (
+                <XCircleIcon className="mr-2 h-4 w-4" />
               ) : inProduction ? (
                 <Factory className="mr-2 h-4 w-4" />
               ) : (
@@ -267,6 +287,8 @@ export function JobTicketCard({
               )}
               {ticket.status === JobTicketStatus.COMPLETED
                 ? "Completed"
+                : cancelled
+                ? "Cancelled"
                 : inProduction
                 ? "In production"
                 : "Start production"}
