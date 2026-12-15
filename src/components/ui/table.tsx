@@ -65,12 +65,13 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
+// data-pin="true" keeps a column (the row actions) stuck to the right edge while the rest scrolls sideways
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
       data-slot="table-head"
       className={cn(
-        "h-11 px-4 text-left align-middle text-[13px] font-medium whitespace-nowrap text-[#4B5567] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "h-11 px-4 text-left align-middle text-[13px] font-medium whitespace-nowrap text-[#4B5567] data-[pin=true]:sticky data-[pin=true]:right-0 data-[pin=true]:z-10 data-[pin=true]:shadow-[-6px_0_6px_-6px_rgba(20,33,61,0.25)] data-[pin=true]:bg-[#F7F8FA] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
         className
       )}
       {...props}
@@ -83,7 +84,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "px-4 py-3 align-middle whitespace-nowrap text-[#14213D] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "px-4 py-3 align-middle whitespace-nowrap text-[#14213D] data-[pin=true]:sticky data-[pin=true]:right-0 data-[pin=true]:z-10 data-[pin=true]:shadow-[-6px_0_6px_-6px_rgba(20,33,61,0.25)] data-[pin=true]:bg-white [tr:hover>&]:data-[pin=true]:bg-[#F7F9FC] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
         className
       )}
       {...props}

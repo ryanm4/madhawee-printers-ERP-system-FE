@@ -117,7 +117,7 @@ export function DataTable<TData, TValue>({
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => (
-                                    <TableHead key={header.id}>
+                                    <TableHead key={header.id} data-pin={header.column.id === "actions"}>
                                         {header.isPlaceholder
                                             ? null
                                             : flexRender(
@@ -135,7 +135,7 @@ export function DataTable<TData, TValue>({
                             table.getRowModel().rows.map((row) => (
                                 <TableRow key={row.id}>
                                     {row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id}>
+                                        <TableCell key={cell.id} data-pin={cell.column.id === "actions"}>
                                             {flexRender(
                                                 cell.column.columnDef.cell,
                                                 cell.getContext()
