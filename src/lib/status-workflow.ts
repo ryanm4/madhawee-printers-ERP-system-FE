@@ -1,22 +1,4 @@
-import { JobTicketStatus, QuotationStatus } from "@/config/enum";
-
-export const getNextJobTicketStatus = (currentStatus: string): JobTicketStatus | null => {
-    const statusOrder = [
-        JobTicketStatus.CREATED,
-        JobTicketStatus.IN_PRODUCTION,
-        JobTicketStatus.PARTIALLY_DISPATCHED,
-        JobTicketStatus.COMPLETED
-    ];
-
-    const currentIndex = statusOrder.indexOf(currentStatus as JobTicketStatus);
-
-    // User can only change status manually up to IN PRODUCTION
-    if (currentIndex === -1 || currentStatus === JobTicketStatus.IN_PRODUCTION || currentIndex >= statusOrder.indexOf(JobTicketStatus.IN_PRODUCTION)) {
-        return null;
-    }
-
-    return statusOrder[currentIndex + 1];
-};
+import { QuotationStatus } from "@/config/enum";
 
 export const getNextQuotationStatus = (currentStatus: string): QuotationStatus | null => {
     const statusOrder = [

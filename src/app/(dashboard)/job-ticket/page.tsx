@@ -4,27 +4,15 @@ import { CardGridSkeleton } from "@/components/shared/page-skeletons";
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  LayoutPanelTop,
-  ListFilter,
-  PlusIcon,
-  Search,
-  Table2,
-} from "lucide-react";
+import { ListFilter, PlusIcon, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { DataTable } from "./_components/job-ticket-table";
-import { jobTicketColumns } from "./_components/job-ticket-columns";
-import {
-  ALL_TICKETS,
-  JobTicketPrintData,
-} from "@/modules/job-tickets/types";
+import { ALL_TICKETS, JobTicketPrintData } from "@/modules/job-tickets/types";
 import { jobTicketsApi } from "@/modules/job-tickets/api";
 import { updateJobTicketStatus } from "@/modules/job-tickets/update-status";
 import { appToast } from "@/lib/toast-utils";
 import { getErrorMessage } from "@/lib/error-utils";
 import { AlertDeleteDialog } from "@/components/shared/delete_popup";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/empty-page";
 import { ExportButton } from "@/components/shared/export-button";
 import {
@@ -59,7 +47,7 @@ function JobTicketComponent() {
   // "ALL" or one job status, e.g. "IN PRODUCTION"
   const [statusFilter, setStatusFilter] = useSessionStorage(
     "job-ticket-status",
-    "ALL"
+    "ALL",
   );
   const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [printData, setPrintData] = useState<JobTicketPrintData | null>(null);
@@ -84,16 +72,16 @@ function JobTicketComponent() {
           customer_name:
             customers.find(
               (c: CUSTOMER) =>
-                String(c.customer_id) === String(ticket.customer_id)
+                String(c.customer_id) === String(ticket.customer_id),
             )?.company_name || ticket.customer_id,
         }));
 
         const sortedData = enrichedData.sort((a, b) => {
           const dateA = new Date(
-            a.created_on || a.job_open_date || 0
+            a.created_on || a.job_open_date || 0,
           ).getTime();
           const dateB = new Date(
-            b.created_on || b.job_open_date || 0
+            b.created_on || b.job_open_date || 0,
           ).getTime();
           return dateB - dateA;
         });
@@ -144,7 +132,7 @@ function JobTicketComponent() {
           const customerName =
             customers.find(
               (c: CUSTOMER) =>
-                String(c.customer_id) === String(ticket.customer_id)
+                String(c.customer_id) === String(ticket.customer_id),
             )?.company_name || ticket.customer_id;
 
           // A job can have several paper/coating rows; print all of them
@@ -160,7 +148,7 @@ function JobTicketComponent() {
               ((p as Record<string, unknown>).raw_materials as Array<
                 Record<string, unknown>
               >) ||
-              []
+              [],
           );
 
           const pd: JobTicketPrintData = {
@@ -170,7 +158,7 @@ function JobTicketComponent() {
             quantity: ticket.quantity,
             jobOpenDate: ticket.job_open_date || ticket.created_on,
             paperType: joinDistinct(
-              paperRows.map((p) => p?.paper || p?.paper_type)
+              paperRows.map((p) => p?.paper || p?.paper_type),
             ),
             customer: customerName,
             coating: joinDistinct(paperRows.map((p) => p?.coating)),
@@ -208,8 +196,8 @@ function JobTicketComponent() {
                       t.ink === v.ink &&
                       t.quantity === v.quantity &&
                       t.status === v.status &&
-                      t.remarks === v.remarks
-                  ) === i
+                      t.remarks === v.remarks,
+                  ) === i,
               )
               ?.filter((ink: any) => ink.ink && ink.ink.trim() !== "")
               ?.map((ink: any) => ({
@@ -228,7 +216,7 @@ function JobTicketComponent() {
         console.error("Failed to fetch ticket for printing", error);
         appToast.error(
           "Print Error",
-          "Failed to load ticket details for printing"
+          "Failed to load ticket details for printing",
         );
       } finally {
         setIsLoading(false);
@@ -244,7 +232,7 @@ function JobTicketComponent() {
           await updateJobTicketStatus(currentTicket, status);
           appToast.success(
             "Status Updated",
-            `Job Ticket status updated to ${status}`
+            `Job Ticket status updated to ${status}`,
           );
           await fetchData();
         }
@@ -257,11 +245,6 @@ function JobTicketComponent() {
     },
   };
 
-  const columns = jobTicketColumns(handlers, {
-    canModify: canModifyJobTicket,
-    canUpdateStatus: canUpdateJobTicketStatus,
-  });
-
   const handleDelete = async () => {
     if (deleteId === null) return;
 
@@ -270,7 +253,7 @@ function JobTicketComponent() {
       await jobTicketsApi.delete(deleteId);
       appToast.success(
         "Job Ticket Deleted",
-        "Job Ticket has been deleted successfully."
+        "Job Ticket has been deleted successfully.",
       );
       await fetchData();
     } catch (error) {
@@ -302,7 +285,7 @@ function JobTicketComponent() {
       if (key) acc[key] = (acc[key] ?? 0) + 1;
       return acc;
     },
-    {}
+    {},
   );
   const knownStatuses = Object.values(JobTicketStatus) as string[];
   const statusOptions = [
@@ -313,7 +296,7 @@ function JobTicketComponent() {
     statusFilter === "ALL"
       ? searchedData
       : searchedData.filter(
-          (item) => (item.status || "").toUpperCase() === statusFilter
+          (item) => (item.status || "").toUpperCase() === statusFilter,
         );
 
   return (
@@ -323,10 +306,7 @@ function JobTicketComponent() {
           title="Job Ticket Management"
           breadcrumbs={[{ title: "Dashboard", href: "/dashboard" }]}
         />
-        <Tabs
-          defaultValue="Grid-View"
-          className="w-full flex-1 flex flex-col gap-4"
-        >
+        <div className="w-full flex-1 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-end gap-3">
             <div className="relative w-full sm:w-[240px]">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -349,15 +329,6 @@ function JobTicketComponent() {
                 onChange={(e) => setRemarksSearch(e.target.value)}
               />
             </div>
-
-            <TabsList>
-              <TabsTrigger value="Grid-View">
-                <LayoutPanelTop className="h-4 w-4" />
-              </TabsTrigger>
-              <TabsTrigger value="Table-View">
-                <Table2 className="h-4 w-4" />
-              </TabsTrigger>
-            </TabsList>
 
             {canExportList && (
               <ExportButton data={filteredData} filename="job-tickets" />
@@ -395,7 +366,7 @@ function JobTicketComponent() {
                       "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#223F7A]/30",
                       active
                         ? "border-[#223F7A] bg-[#223F7A] text-white"
-                        : "border-[#D9DFE8] bg-white text-[#14213D] hover:bg-[#F1F3F8]"
+                        : "border-[#D9DFE8] bg-white text-[#14213D] hover:bg-[#F1F3F8]",
                     )}
                   >
                     {(() => {
@@ -416,7 +387,7 @@ function JobTicketComponent() {
                         "min-w-6 rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums",
                         active
                           ? "bg-white/20 text-white"
-                          : "bg-[#EDF0F5] text-[#14213D]"
+                          : "bg-[#EDF0F5] text-[#14213D]",
                       )}
                     >
                       {option.count}
@@ -452,37 +423,25 @@ function JobTicketComponent() {
               createPath={canCreateJobTicket ? "/job-ticket/create" : ""}
             />
           ) : (
-            <>
-              <TabsContent value="Grid-View">
-                <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,440px),1fr))]">
-                  {filteredData.map((item) => (
-                    <JobTicketCard
-                      key={item.job_id}
-                      ticket={item}
-                      onEdit={handlers.onEdit}
-                      onDelete={handlers.onDelete}
-                      onView={handlers.onView}
-                      onDownload={handlers.onDownload}
-                      onStatusChange={handlers.onStatusChange}
-                      permissions={{
-                        canModify: canModifyJobTicket,
-                        canUpdateStatus: canUpdateJobTicketStatus,
-                      }}
-                    />
-                  ))}
-                </div>
-              </TabsContent>
-
-              <TabsContent value="Table-View">
-                <DataTable
-                  columns={columns}
-                  data={filteredData}
-                  searchValue=""
+            <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,440px),1fr))]">
+              {filteredData.map((item) => (
+                <JobTicketCard
+                  key={item.job_id}
+                  ticket={item}
+                  onEdit={handlers.onEdit}
+                  onDelete={handlers.onDelete}
+                  onView={handlers.onView}
+                  onDownload={handlers.onDownload}
+                  onStatusChange={handlers.onStatusChange}
+                  permissions={{
+                    canModify: canModifyJobTicket,
+                    canUpdateStatus: canUpdateJobTicketStatus,
+                  }}
                 />
-              </TabsContent>
-            </>
+              ))}
+            </div>
           )}
-        </Tabs>
+        </div>
       </div>
       <AlertDeleteDialog
         isOpen={deleteId !== null}
