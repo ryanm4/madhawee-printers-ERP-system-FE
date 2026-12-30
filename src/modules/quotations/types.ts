@@ -93,6 +93,8 @@ export interface UPDATE_QUOTATION_REQUEST {
     total_without_tax?: string;
     net_total?: string;
     updated_on?: Date;
+    /** The quote date. Left out by status changes, so the saved date stays as it is */
+    created_on?: Date;
     updated_by?: string;
     /** Left out by status changes, so the saved bank choice stays as it is */
     bank_details?: BankDetailsMode;
