@@ -279,7 +279,7 @@ function CreateQuotation() {
         bank_account_id: bankChoice.bank_account_id,
         created_by: user?.name || "User",
 
-        created_on: new Date(),
+        created_on: quoteDate,
 
         items: data.items.map((item) => ({
           item_id: item.item_id || 0,
@@ -371,7 +371,8 @@ function CreateQuotation() {
                         <Calendar
                           mode="single"
                           selected={quoteDate}
-                          onSelect={(date) => date && setQuoteDate(date)}
+                          // Noon, because midnight here is still the day before in UTC, which the server stores
+                          onSelect={(date) => date && setQuoteDate(new Date(date.setHours(12)))}
                           captionLayout="dropdown"
                         />
                       </PopoverContent>
